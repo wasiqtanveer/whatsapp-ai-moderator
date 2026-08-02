@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 210" width="1200" height="210" role="img" aria-label="WhatsApp AI Moderator">
+  <defs>
+    <radialGradient id="g" cx="50%" cy="50%" r="50%">
+      <stop offset="0%"  stop-color="#25D366" stop-opacity="0.22"/>
+      <stop offset="100%" stop-color="#25D366" stop-opacity="0"/>
+    </radialGradient>
+    <pattern id="dd" width="54" height="54" patternUnits="userSpaceOnUse">
+      <circle cx="10" cy="12" r="1.1" fill="#16242b"/>
+      <circle cx="38" cy="34" r="1.1" fill="#16242b"/>
+      <path d="M26 6 q6 6 0 12" fill="none" stroke="#132029" stroke-width="1.2"/>
+    </pattern>
+    <style>
+      .h { font-family: Inter, 'Segoe UI', system-ui, -apple-system, sans-serif; font-weight: 900; }
+      .m { font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace; font-weight: 600; }
+    </style>
+  </defs>
+
+  <rect width="1200" height="210" fill="#0b141a"/>
+  <rect width="1200" height="210" fill="url(#dd)"/>
+  <circle cx="180" cy="105" r="230" fill="url(#g)"/>
+  <circle cx="1040" cy="105" r="200" fill="url(#g)"/>
+
+  <!-- robot mark -->
+  <g transform="translate(128,104)">
+    <rect x="-38" y="-30" width="76" height="60" rx="15" fill="none" stroke="#25D366" stroke-width="3.2"/>
+    <rect x="-22" y="-13" width="18" height="14" rx="4" fill="#25D366"/>
+    <rect x="4"   y="-13" width="18" height="14" rx="4" fill="#25D366"/>
+    <path d="M-16 14 h32" stroke="#25D366" stroke-width="3" stroke-linecap="round"/>
+    <path d="M-12 -30 v-12" stroke="#25D366" stroke-width="3" stroke-linecap="round"/>
+    <path d="M12 -30 v-17"  stroke="#25D366" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="-12" cy="-46" r="4" fill="#25D366"/>
+    <circle cx="12"  cy="-51" r="4" fill="#25D366"/>
+    <path d="M-38 -6 h-12 v16 h12" fill="none" stroke="#25D366" stroke-width="3" stroke-linejoin="round"/>
+    <path d="M38 -6 h12 v16 h-12"  fill="none" stroke="#25D366" stroke-width="3" stroke-linejoin="round"/>
+    <!-- crown: it serves exactly one person -->
+    <path d="M-15 -60 l0 -13 l8 7 l7 -12 l7 12 l8 -7 l0 13 z" fill="#ffbe5c"/>
+  </g>
+
+  <!-- wordmark -->
+  <text class="h" x="206" y="98" font-size="52" fill="#e9edef" letter-spacing="-1.5">WhatsApp <tspan fill="#25D366">AI</tspan> Moderator</text>
+  <text class="m" x="209" y="130" font-size="14" fill="#8696a0" letter-spacing="1.2">it runs the group so you don&#8217;t have to</text>
+
+  <g class="m" font-size="11.5" letter-spacing="1.6" fill="#25D366">
+    <rect x="208" y="150" width="104" height="27" rx="13.5" fill="none" stroke="#1e3d31"/>
+    <text x="260" y="168" text-anchor="middle">5 RULES</text>
+    <rect x="322" y="150" width="122" height="27" rx="13.5" fill="none" stroke="#1e3d31"/>
+    <text x="383" y="168" text-anchor="middle">3 STRIKES</text>
+    <rect x="454" y="150" width="146" height="27" rx="13.5" fill="none" stroke="#1e3d31"/>
+    <text x="527" y="168" text-anchor="middle">1 REAL BOSS</text>
+  </g>
+
+  <text class="m" x="1140" y="112" font-size="12" fill="#4e7d68" text-anchor="end" letter-spacing="2.4">NODE.JS &#183; WHATSAPP-WEB.JS &#183; GROQ</text>
+</svg>
