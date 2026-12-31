@@ -11,3 +11,6 @@ node_modules/
 # Logs
 *.log
 npm-debug.log*
+
+# Strikes, mutes and activity (personal data)
+data/

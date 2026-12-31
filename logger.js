@@ -42,7 +42,7 @@ const logger = {
         const b = C.cyan + C.bold;
         console.log('');
         console.log(b + '  ╔══════════════════════════════════════════════════════╗' + C.reset);
-        console.log(b + '  ║        WhatsApp Moderation Engine  ·  v1.0.0          ║' + C.reset);
+        console.log(b + '  ║        WhatsApp Moderation Engine  ·  v2.0.0          ║' + C.reset);
         console.log(b + '  ║        Node.js · whatsapp-web.js · Groq LLM          ║' + C.reset);
         console.log(b + '  ╚══════════════════════════════════════════════════════╝' + C.reset);
         console.log('');

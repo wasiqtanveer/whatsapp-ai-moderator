@@ -1,71 +1,96 @@
-require('dotenv').config();
+const path = require('path');
+require('dotenv').config({ quiet: true });
 
+const env = process.env;
 const csv = (v) => (v || '').split(',').map(s => s.replace(/\D/g, '')).filter(Boolean);
+const words = (v) => v.split(',').map(s => s.trim().toLowerCase()).filter(Boolean);
+const bool = (v, fallback) => (v === undefined || v.trim() === '' ? fallback : /^(1|true|yes|on)$/i.test(v.trim()));
+const num = (v, fallback) => {
+    const n = Number(v);
+    return v === undefined || v.trim() === '' || !Number.isFinite(n) || n <= 0 ? fallback : n;
+};
 
-// ── Roles ──────────────────────────────────────────────────────
-// BOSS: the big boss — bot is a total yes-man and obeys only this person (+ co-admins).
-// CO_ADMINS: Arsalan "MPA Saib" — respected and can command the bot.
-const BOSS_IDS = csv(process.env.BOSS_IDS);
-const COADMIN_IDS = csv(process.env.COADMIN_IDS);
+const MINUTE = 60 * 1000;
+
+// BOSS: the bot is a yes-man to these people. CO-ADMINS: respected, limited commands.
+const BOSS_IDS = csv(env.BOSS_IDS);
+const COADMIN_IDS = csv(env.COADMIN_IDS);
 
 module.exports = {
-    // If GROUP_ID is empty, the bot will print all incoming message IDs to the terminal
-    // so you can find the group ID and paste it here.
-    GROUP_ID: process.env.GROUP_ID || '',
+    // Strikes, mutes and activity live in DATA_DIR, the WhatsApp login in SESSION_DIR.
+    // On a server, point both at a disk that survives restarts.
+    DATA_DIR: env.DATA_DIR || path.join(__dirname, 'data'),
+    SESSION_DIR: env.SESSION_DIR || path.join(__dirname, '.wwebjs_auth'),
+
+    // Empty = discovery mode: the bot only prints chat IDs so you can find yours.
+    GROUP_ID: (env.GROUP_ID || '').trim(),
 
     BOSS_IDS,
     COADMIN_IDS,
-    // The boss's display name (used so the AI calls the RIGHT person boss).
-    BOSS_NAME: process.env.BOSS_NAME || 'the big boss',
-    // The boss's real phone number (digits only, no +). Used to @mention the boss
-    // correctly — do NOT use the @lid here, it renders as a broken number.
-    BOSS_PHONE: (process.env.BOSS_PHONE || '').replace(/\D/g, ''),
-    // Display title for the co-admin (Arsalan).
-    COADMIN_TITLE: process.env.COADMIN_TITLE || 'Arsalan MPA Saib',
+    BOSS_NAME: env.BOSS_NAME || 'the big boss',
+    COADMIN_TITLE: env.COADMIN_TITLE || 'Co-Admin',
+    BOT_IDS: csv(env.BOT_IDS),
+    BOT_NAME: (env.BOT_NAME || '').trim(), // optional, used when it introduces itself
+    BOT_KEYWORD: (env.BOT_KEYWORD || '').trim(),
 
-    // Everyone who can command the bot / bypass rules (boss + co-admins).
-    ADMIN_IDS: [...BOSS_IDS, ...COADMIN_IDS],
+    // Log what would happen, but never delete, send or remove anything.
+    DRY_RUN: process.argv.includes('--dry-run') || bool(env.DRY_RUN, false),
 
-    // Number of strikes before kicking a user
-    MAX_STRIKES: 3,
+    // ── Discipline ──
+    MAX_STRIKES: num(env.MAX_STRIKES, 3),
+    STRIKE_EXPIRY_MS: num(env.STRIKE_EXPIRY_DAYS, 30) * 24 * 60 * MINUTE,
+    // Violations this close together count as one strike, so a burst is one offence.
+    STRIKE_COOLDOWN_MS: 10 * 1000,
+    // true = the last strike removes the person; false = ask the boss first.
+    AUTO_KICK: bool(env.AUTO_KICK, true),
+    // false = plain warnings without a roast.
+    ROAST_WARNINGS: bool(env.ROAST_WARNINGS, true),
+    MUTE_MINUTES: 60,
 
-    // Maximum allowed message length (characters). Longer messages are a violation.
-    MAX_MESSAGE_LENGTH: 300,
+    // ── Activity ──
+    INACTIVE_DAYS: num(env.INACTIVE_DAYS, 7),
+    ROLLCALL_HOURS: 48,
+    // Sent privately to the boss. Day: 0 = Sunday. Times use the computer's time zone.
+    WEEKLY_REPORT: bool(env.WEEKLY_REPORT, true),
+    REPORT_DAY: 0,
+    REPORT_HOUR: 20,
+    // Greet new members with the rules.
+    WELCOME: bool(env.WELCOME, true),
+    // Everyone who joins within this time shares one greeting.
+    WELCOME_WAIT_MS: num(env.WELCOME_WAIT_MINUTES, 30) * MINUTE,
+    WELCOME_MAX_NAMES: 5, // more than this and they are greeted as a group, untagged
+    // Most people one bulk removal may remove; mass removals get accounts banned.
+    MAX_BULK_KICK: 10,
 
-    // Admin keyword: when an admin sends a message containing this word AND
-    // @mentions one or more users, each mentioned user gets a one-time free pass.
-    // Example:  allow @user
-    ALLOW_COMMAND: 'allow',
+    // ── Rules ──
+    MAX_MESSAGE_LENGTH: num(env.MAX_MESSAGE_LENGTH, 0), // 0 = no limit
+    // Forwarded messages and links are always blocked, whatever their type.
+    // Any of: image, video, sticker, audio, document, contact, location, poll. "none" allows all.
+    BLOCKED_TYPES: words((env.BLOCKED_TYPES || '').trim() || 'sticker'),
 
-    // Optional keyword trigger (in addition to @mention/reply). Leave EMPTY to
-    // disable — the bot then only responds to @mention or reply.
-    BOT_KEYWORD: process.env.BOT_KEYWORD || '',
-
-    // Known IDs of the bot itself (numeric). The bot's @c.us is detected
-    // automatically; add its @lid here so @mentions of the bot are recognized.
-    BOT_IDS: csv(process.env.BOT_IDS),
-
-    // How long a granted free pass stays valid before it expires (milliseconds).
-    PASS_DURATION_MS: 5 * 60 * 1000, // 5 minutes
-
-    // How many messages a pass covers within that window (whichever ends first).
+    // ── Passes: "allow @user" ──
+    PASS_DURATION_MS: 5 * MINUTE,
     PASS_ALLOWED_MESSAGES: 3,
-    
-    // Warning message to send to the group
-    WARN_MESSAGE: '@{user}, you violated a rule: {reason}. Warning {currentStrike}/{maxStrikes}.',
-    
-    // Message to send before removing the user
-    KICK_MESSAGE: '@{user} has been removed for repeatedly violating the rules.',
+
+    // ── Limits, to protect the AI quota and the WhatsApp account ──
+    REPLY_COOLDOWN_MS: 30 * 1000,      // per member
+    REPLIES_PER_MINUTE: 8,             // whole group
+    TAGALL_COOLDOWN_MS: 10 * MINUTE,
+    SEND_GAP_MS: 1000,
+
+    KICK_CONFIRM_MS: MINUTE,
+
+    WARN_MESSAGE: '@{user}, you broke a rule: {reason}. Strike {currentStrike}/{maxStrikes}.',
+    KICK_MESSAGE: '@{user} was removed for repeatedly breaking the rules.',
 
     /**
-     * Resolve a user's role from their possible IDs (any of: @lid number,
-     * phone number). Returns 'boss' | 'coadmin' | 'member'.
-     * @param {string[]} candidateNums  numeric IDs to test (digits only)
+     * Role from any of a person's numbers (@lid or phone, digits only).
+     * @returns {'boss'|'coadmin'|'member'}
      */
-    roleOf: (candidateNums) => {
-        const nums = candidateNums.filter(Boolean);
-        if (nums.some(n => BOSS_IDS.includes(n))) return 'boss';
-        if (nums.some(n => COADMIN_IDS.includes(n))) return 'coadmin';
+    roleOf(nums) {
+        const list = [...nums].filter(Boolean);
+        if (list.some(n => this.BOSS_IDS.includes(n))) return 'boss';
+        if (list.some(n => this.COADMIN_IDS.includes(n))) return 'coadmin';
         return 'member';
     }
 };

@@ -1,34 +1,31 @@
-// Simple in-memory strike tracker
-const strikes = {};
+// Strikes per person, saved to disk. All of a person's strikes expire together
+// once they have gone STRIKE_EXPIRY_MS without a new one.
+module.exports = function createStrikes(store, config, now = Date.now) {
+    const all = store.section('strikes'); // id -> { count, last }
 
-module.exports = {
-    /**
-     * Adds a strike to the participant and returns the new strike count.
-     * @param {string} participantId 
-     * @returns {number}
-     */
-    addStrike: (participantId) => {
-        if (!strikes[participantId]) {
-            strikes[participantId] = 0;
+    const current = (id) => {
+        const s = all[id];
+        if (!s) return null;
+        if (now() - s.last > config.STRIKE_EXPIRY_MS) {
+            delete all[id];
+            return null;
         }
-        strikes[participantId] += 1;
-        return strikes[participantId];
-    },
+        return s;
+    };
 
-    /**
-     * Returns the current strike count for a participant.
-     * @param {string} participantId 
-     * @returns {number}
-     */
-    getStrikes: (participantId) => {
-        return strikes[participantId] || 0;
-    },
-
-    /**
-     * Resets the strikes for a participant to 0.
-     * @param {string} participantId 
-     */
-    resetStrikes: (participantId) => {
-        strikes[participantId] = 0;
-    }
+    return {
+        add(id) {
+            const count = (current(id)?.count || 0) + 1;
+            all[id] = { count, last: now() };
+            store.save();
+            return count;
+        },
+        get: (id) => current(id)?.count || 0,
+        lastAt: (id) => current(id)?.last || 0,
+        reset(id) {
+            delete all[id];
+            store.save();
+        },
+        activeCount: () => Object.keys(all).filter(current).length
+    };
 };
